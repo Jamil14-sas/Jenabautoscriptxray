@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AutoscriptXRAY VPN Panel</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section id="loginView" class="login-view" hidden>
+        <form id="loginForm" class="login-panel" autocomplete="on">
+          <div class="login-logo" aria-hidden="true">XR</div>
+          <div class="form-title">
+            <p class="eyebrow">AutoscriptXRAY</p>
+            <h1>VPN WebPanel</h1>
+          </div>
+          <label>
+            Username
+            <input id="loginUsername" name="username" type="text" autocomplete="username" required>
+          </label>
+          <label>
+            Password
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <label>
+            2FA Code
+            <input id="loginTotp" name="totp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="Optional">
+          </label>
+          <button type="submit">Sign In</button>
+          <p id="loginError" class="error-text" role="alert"></p>
+        </form>
+      </section>
+
+      <section id="passwordChangeView" class="login-view" hidden>
+        <form id="passwordChangeForm" class="login-panel" autocomplete="off">
+          <div class="login-logo" aria-hidden="true">XR</div>
+          <div class="form-title">
+            <p class="eyebrow">First Login</p>
+            <h1>Change Password</h1>
+          </div>
+          <label>
+            Temporary Password
+            <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required>
+          </label>
+          <label>
+            New Password
+            <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="12" required>
+          </label>
+          <label>
+            Confirm New Password
+            <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required>
+          </label>
+          <button type="submit">Save New Password</button>
+          <p id="passwordChangeError" class="error-text" role="alert"></p>
+        </form>
+      </section>
+
+      <section id="dashboardView" class="dashboard" hidden>
+        <button id="menuButton" class="menu-button" type="button">Menu</button>
+        <div id="sidebarOverlay" class="sidebar-overlay" hidden></div>
+        <aside id="sidebar" class="sidebar" aria-label="Panel navigation">
+          <div class="sidebar-brand">
+            <div class="brand-mark" aria-hidden="true">XR</div>
+            <div>
+              <strong>XR<span>Panel</span></strong>
+              <small>VPN manager</small>
+            </div>
+          </div>
+
+          <nav class="side-nav">
+            <a class="side-link active" href="#dashboardTop"><span class="nav-icon">D</span>Dashboard</a>
+            <a class="side-link" href="#createAccount"><span class="nav-icon">C</span>Create Account</a>
+            <a class="side-link" href="#accountsSection"><span class="nav-icon">A</span>Accounts</a>
+            <a class="side-link" href="#backupsSection"><span class="nav-icon">B</span>Backups</a>
+            <a class="side-link" href="#activitySection"><span class="nav-icon">L</span>Logs</a>
+          </nav>
+
+          <div class="sidebar-footer">
+            <div class="admin-card">
+              <div class="admin-avatar">A</div>
+              <div>
+                <strong id="adminName">admin</strong>
+                <span id="sidebarDomain">-</span>
+              </div>
+            </div>
+            <button id="logoutButton" class="logout-button" type="button">Logout</button>
+          </div>
+        </aside>
+
+        <div class="dashboard-main" id="dashboardTop">
+          <header class="topbar">
+            <div>
+              <h1><span class="title-icon" aria-hidden="true"></span>Dashboard</h1>
+              <p><span id="domainText">-</span> <span class="dot-separator">/</span> <span id="serverTime">-</span></p>
+            </div>
+            <button id="refreshButton" class="ghost-button" type="button">Refresh</button>
+          </header>
+
+          <section class="stats-grid" aria-label="Server summary">
+            <article class="stat-card blue">
+              <div class="stat-icon" aria-hidden="true">U</div>
+              <strong id="totalUsers">0</strong>
+              <span>Total Users</span>
+            </article>
+            <article class="stat-card cyan">
+              <div class="stat-icon" aria-hidden="true">O</div>
+              <strong id="onlineUsers">0</strong>
+              <span>Online Connections</span>
+            </article>
+            <article class="stat-card amber">
+              <div class="stat-icon" aria-hidden="true">E</div>
+              <strong id="soonExpiring">0</strong>
+              <span>Expiring Soon</span>
+            </article>
+            <article class="stat-card green">
+              <div class="stat-icon" aria-hidden="true">X</div>
+              <strong id="xrayStatus">-</strong>
+              <span>XRAY Service</span>
+            </article>
+          </section>
+
+          <section class="resource-card">
+            <div class="section-header">
+              <h2>Server Resources</h2>
+              <div id="countsText" class="counts-text"></div>
+            </div>
+            <div class="resource-grid">
+              <div class="resource-meter">
+                <div><span>CPU</span><strong id="cpuPercent">0%</strong></div>
+                <div class="meter"><span id="cpuBar"></span></div>
+              </div>
+              <div class="resource-meter">
+                <div><span>Memory</span><strong id="memoryPercent">0%</strong></div>
+                <div class="meter"><span id="memoryBar"></span></div>
+                <small id="memoryText">-</small>
+              </div>
+              <div class="resource-meter">
+                <div><span>Disk</span><strong id="diskPercent">0%</strong></div>
+                <div class="meter"><span id="diskBar"></span></div>
+                <small id="diskText">-</small>
+              </div>
+            </div>
+            <div class="service-grid">
+              <div class="service-item"><span>Domain</span><strong id="domainMirror">-</strong></div>
+              <div class="service-item"><span>Uptime</span><strong id="uptimeText">-</strong></div>
+              <div class="service-item"><span>Network</span><strong id="networkText">-</strong></div>
+              <div class="service-item"><span>NGINX</span><strong id="nginxStatus">-</strong></div>
+            </div>
+          </section>
+
+          <section id="createAccount" class="workspace">
+            <form id="createForm" class="panel-form">
+              <div class="form-heading">
+                <h2>Create Account</h2>
+                <p id="formMessage" role="status"></p>
+              </div>
+              <label>
+                Protocol
+                <select id="protocol" name="protocol">
+                  <option value="vless">VLESS</option>
+                  <option value="vmess">VMess</option>
+                  <option value="trojan">Trojan</option>
+                  <option value="ssws">Shadowsocks</option>
+                </select>
+              </label>
+              <label>
+                Username
+                <input id="username" name="username" type="text" pattern="[A-Za-z0-9_]{1,32}" maxlength="32" required>
+              </label>
+              <label>
+                Active Days
+                <input id="days" name="days" type="number" min="1" max="3650" value="30" required>
+              </label>
+              <button type="submit">Create Account</button>
+            </form>
+
+            <section id="linksPanel" class="result-panel" aria-live="polite">
+              <div class="form-heading">
+                <h2>Generated Links</h2>
+                <div class="button-row">
+                  <button id="copyAllButton" class="ghost-button compact" type="button">Copy All</button>
+                  <button id="downloadLinksButton" class="ghost-button compact" type="button">Download</button>
+                  <button id="clearResultButton" class="ghost-button compact" type="button">Clear</button>
+                </div>
+              </div>
+              <div id="resultEmpty" class="empty-state">Create an account to show client links.</div>
+              <div id="resultLinks" class="link-list"></div>
+            </section>
+          </section>
+
+          <section id="accountsSection" class="accounts-section">
+            <div class="section-header">
+              <h2>Accounts</h2>
+              <div class="filters">
+                <input id="accountSearch" type="search" placeholder="Search username">
+                <select id="protocolFilter">
+                  <option value="all">All protocols</option>
+                  <option value="vless">VLESS</option>
+                  <option value="vmess">VMess</option>
+                  <option value="trojan">Trojan</option>
+                  <option value="ssws">Shadowsocks</option>
+                </select>
+                <select id="statusFilter">
+                  <option value="all">All status</option>
+                  <option value="active">Active</option>
+                  <option value="soon">Expiring soon</option>
+                  <option value="expired">Expired</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Protocol</th>
+                    <th>Username</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="accountsBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="backupsSection" class="split-section">
+            <div class="panel-card">
+              <div class="section-header">
+                <h2>Backups</h2>
+                <button id="createBackupButton" class="compact" type="button">Create Backup</button>
+              </div>
+              <div id="backupList" class="backup-list"></div>
+            </div>
+            <div id="activitySection" class="panel-card">
+              <div class="section-header">
+                <h2>Activity Log</h2>
+                <button id="refreshActivityButton" class="ghost-button compact" type="button">Refresh</button>
+              </div>
+              <div id="activityList" class="activity-list"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <template id="linkTemplate">
+      <article class="link-item">
+        <div>
+          <span class="link-name"></span>
+          <code></code>
+        </div>
+        <div class="link-actions">
+          <button type="button" class="ghost-button compact qr-button">QR</button>
+          <button type="button" class="copy-button compact">Copy</button>
+        </div>
+      </article>
+    </template>
+
+    <div id="modalBackdrop" class="modal-backdrop" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <header>
+          <h2 id="modalTitle"></h2>
+          <button id="modalCloseButton" class="ghost-button icon-button" type="button">x</button>
+        </header>
+        <div id="modalBody" class="modal-body"></div>
+        <footer id="modalActions" class="modal-actions"></footer>
+      </section>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

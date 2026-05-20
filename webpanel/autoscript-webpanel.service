@@ -1,0 +1,16 @@
+[Unit]
+Description=AutoscriptXRAY WebPanel
+After=network.target xray.service nginx.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/autoscript-webpanel
+EnvironmentFile=/etc/autoscriptvpn/webpanel.env
+ExecStart=/usr/bin/python3 /opt/autoscript-webpanel/app.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

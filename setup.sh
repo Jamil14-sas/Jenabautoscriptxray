@@ -105,6 +105,7 @@ info "Installing dependencies..."
 apt update -y >/dev/null 2>&1
 
 apt install -y \
+ca-certificates \
 curl \
 wget \
 git \
@@ -115,11 +116,17 @@ gzip \
 coreutils \
 python3 \
 python3-pip \
+jq \
 iptables \
 iptables-persistent \
 netfilter-persistent \
 openssl \
+qrencode \
+vnstat \
+lsof \
 ufw >/dev/null 2>&1
+
+systemctl enable --now vnstat >/dev/null 2>&1 || true
 
 # ==========================================
 # INSTALL LINUX HEADER
@@ -200,21 +207,41 @@ cp -f tools/backup.sh /usr/bin/
 cp -f tools/speedtest.sh /usr/bin/
 cp -f tools/domain.sh /usr/bin/
 cp -f tools/running.sh /usr/bin/
+cp -f tools/dns.sh /usr/bin/
 
 cp -f menu.sh /usr/bin/menu
+cp -f uninstall.sh /root/uninstall.sh
 
 # ==========================================
 # SET PERMISSION
 # ==========================================
 
-chmod +x /usr/bin/*
+chmod +x \
+    /usr/bin/m-vmess \
+    /usr/bin/m-vless \
+    /usr/bin/m-trojan \
+    /usr/bin/m-ssws \
+    /usr/bin/m-wg \
+    /usr/bin/m-zivpn \
+    /usr/bin/tools-menu \
+    /usr/bin/backup.sh \
+    /usr/bin/speedtest.sh \
+    /usr/bin/domain.sh \
+    /usr/bin/running.sh \
+    /usr/bin/dns.sh \
+    /usr/bin/menu \
+    /root/uninstall.sh
 
+chmod +x setup.sh uninstall.sh
 chmod +x xray/*.sh
+chmod +x xray/m-*
 chmod +x wg/*.sh
+chmod +x wg/m-wg
 chmod +x udp/*.sh
+chmod +x udp/m-zivpn
 chmod +x tools/*.sh
-
-chmod +x /usr/bin/menu
+chmod +x tools/tools-menu
+chmod +x webpanel/install-webpanel.sh
 
 # ==========================================
 # COPY RUNTIME SCRIPT
@@ -222,12 +249,13 @@ chmod +x /usr/bin/menu
 
 info "Menyalin semua submenu ke /etc/autoscriptvpn/..."
 
-mkdir -p /etc/autoscriptvpn/{xray,wg,udp,tools}
+mkdir -p /etc/autoscriptvpn/{xray,wg,udp,tools,webpanel}
 
 cp -r xray/*.sh /etc/autoscriptvpn/xray/
 cp -r wg/*.sh /etc/autoscriptvpn/wg/
 cp -r udp/*.sh /etc/autoscriptvpn/udp/
 cp -r tools/*.sh /etc/autoscriptvpn/tools/
+cp -r webpanel/* /etc/autoscriptvpn/webpanel/
 
 chmod +x /etc/autoscriptvpn/*/*.sh
 

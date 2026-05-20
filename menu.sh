@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==========================================
-# ZNANDEV XRAY PANEL
+# JENABVPN XRAY PANEL
 # ==========================================
 
 # ================= COLOR =================
@@ -29,6 +29,62 @@ loading() {
     done
 
     echo ""
+}
+
+setup_webpanel() {
+    local installer="/etc/autoscriptvpn/webpanel/install-webpanel.sh"
+
+    if [[ ! -f "$installer" ]]; then
+        echo -e "${RED}❌ Installer webpanel tidak ditemukan: ${installer}${NC}"
+        echo -e "${YELLOW}Jalankan setup ulang atau salin folder webpanel ke /etc/autoscriptvpn/webpanel.${NC}"
+        read -n 1 -s -r -p "Tekan apa saja untuk kembali ke menu..."
+        exec "$0"
+    fi
+
+    bash "$installer"
+    echo ""
+    read -n 1 -s -r -p "Tekan apa saja untuk kembali ke menu..."
+    exec "$0"
+}
+
+online_xray_users() {
+    local cutoff
+    local window_minutes="${ONLINE_WINDOW_MINUTES:-5}"
+
+    if [[ ! -f "$LOG" || ! -f "$CONFIG" ]]; then
+        echo 0
+        return
+    fi
+
+    cutoff=$(date -d "${window_minutes} minutes ago" "+%Y/%m/%d %H:%M:%S" 2>/dev/null) || {
+        echo 0
+        return
+    }
+
+    awk -v cutoff="$cutoff" '
+      NR == FNR {
+        if ($0 != "") known[$0] = 1
+        next
+      }
+
+      substr($0, 1, 19) < cutoff { next }
+      $3 != "from" || $5 != "accepted" { next }
+      $4 ~ /^tcp:127[.]/ || $4 ~ /^tcp:\[?::1\]?:/ { next }
+
+      {
+        for (i = 1; i < NF; i++) {
+          if ($i == "email:" && ((i + 1) <= NF) && ($(i + 1) in known)) {
+            users[$(i + 1)] = 1
+          }
+        }
+      }
+
+      END {
+        for (user in users) total++
+        print total + 0
+      }
+    ' <(jq -r '.inbounds[]?.settings.clients[]?.email // empty' "$CONFIG" 2>/dev/null) \
+      <(tail -n 5000 "$LOG" 2>/dev/null)
 }
 
 type_text() {
@@ -62,21 +118,30 @@ RAM=$(free -m | awk 'NR==2{printf "%sMB / %sMB",$3,$2}')
 DISK=$(df -h / | awk 'NR==2{print $3 "/" $2}')
 
 # ================= NETWORK ===============
-IFACE=$(ip route get 1.1.1.1 | awk '{print $5; exit}')
+IFACE=$(ip route get 1.1.1.1 2>/dev/null | awk '{print $5; exit}')
 
 MONTH_NAME=$(date +"%Y-%m")
 
-TODAY=$(vnstat -i $IFACE | awk '/today/ {print $8" "$9}')
+TODAY="0 B"
+YESTERDAY="0 B"
+MONTH="0 B"
+TOTAL_BW="0 B"
 
-YESTERDAY=$(vnstat -i $IFACE | awk '/yesterday/ {print $8" "$9}')
+if command -v vnstat >/dev/null 2>&1 && [[ -n "$IFACE" ]]; then
+    TODAY=$(vnstat -i "$IFACE" | awk '/today/ {print $8" "$9}')
 
-MONTH=$(vnstat -i $IFACE | awk -v m="$MONTH_NAME" '
-$1 ~ m {print $8" "$9}
-')
+    YESTERDAY=$(vnstat -i "$IFACE" | awk '/yesterday/ {print $8" "$9}')
 
-TOTAL_BW=$(vnstat --oneline | cut -d\; -f15)
+    MONTH=$(vnstat -i "$IFACE" | awk -v m="$MONTH_NAME" '
+    $1 ~ m {print $8" "$9}
+    ')
 
+    TOTAL_BW=$(vnstat --oneline | cut -d\; -f15)
+fi
+
+[[ -z "$TODAY" ]] && TODAY="0 B"
 [[ -z "$YESTERDAY" ]] && YESTERDAY="0 B"
+[[ -z "$MONTH" ]] && MONTH="0 B"
 [[ -z "$TOTAL_BW" ]] && TOTAL_BW="0 B"
 # ================= STATUS =================
 
@@ -124,18 +189,16 @@ SSWS=$(jq '[.inbounds[] | select(.tag=="ssws-ws-tls").settings.clients[]] | leng
 
 ZIVPN_USER=$(grep -vc '^$' /etc/zivpn/users.db 2>/dev/null)
 
-TOTAL=$((VMESS + VLESS + TROJAN + SSWS + ZIVPN_USERS))
+TOTAL=$((VMESS + VLESS + TROJAN + SSWS + ZIVPN_USER))
 
-ONLINE=$(tail -n 500 /var/log/xray/access.log 2>/dev/null | \
-grep -Eo 'tcp:[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | \
-cut -d':' -f2 | sort -u | wc -l)
+ONLINE=$(online_xray_users)
 
 # ===== INIT =====
 
 clear
 
 echo ""
-type_text $'\033[1;31m⚡ Loading ZNANDEV XRAY PANEL ⚡\033[0m' 0.03
+type_text $'\033[1;31m⚡ Loading JENABVPN XRAY PANEL ⚡\033[0m' 0.03
 sleep 0.5
 
 loading "Loading System Modules"
@@ -154,7 +217,7 @@ clear
 # ================= HEADER =================
 
 echo -e "${CYAN}┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓${NC}"
-echo -e "${CYAN}┃${WHITE}          ⚡ ZNANDEV XRAY PANEL ⚡          ${CYAN}┃${NC}"
+echo -e "${CYAN}┃${WHITE}          ⚡ JENABVPN XRAY PANEL ⚡          ${CYAN}┃${NC}"
 echo -e "${CYAN}┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛${NC}"
 
 # ================= SYSTEM INFO =================
@@ -216,13 +279,14 @@ echo -e " [2] ${WHITE}VLESS${NC}        [8] ${WHITE}STATUS${NC}"
 echo -e " [3] ${WHITE}TROJAN${NC}       [9] ${WHITE}CLEAR RAM${NC}"
 echo -e " [4] ${WHITE}SSWS${NC}         [10] ${WHITE}REBOOT VPS${NC}"
 echo -e " [5] ${WHITE}WIREGUARD${NC}    [11] ${WHITE}UNINSTALL${NC}"
-echo -e " [6] ${WHITE}UDP ZIVPN${NC}    [x] ${WHITE}EXIT${NC}"
+echo -e " [6] ${WHITE}UDP ZIVPN${NC}    [12] ${WHITE}SETUP WEBPANEL${NC}"
+echo -e " [x] ${WHITE}EXIT${NC}"
 
 echo -e "${RED}└─────────────────────────────────────────────┘${NC}"
 
 echo -e "${RED}┌──────────────── LICENSE ────────────────────┐${NC}"
-echo -e " ${WHITE}License${NC} : ZNDEV-ULTIMATE-2026"
-echo -e " ${WHITE}Type${NC}    : Lifetime Premium"
+echo -e " ${WHITE}License${NC} : MIT"
+echo -e " ${WHITE}Type${NC}    : Open Source"
 echo -e "${RED}└─────────────────────────────────────────────┘${NC}"
 
 read -rp "Select Menu : " menu
@@ -235,10 +299,11 @@ case $menu in
     5) m-wg ;;
     6) m-zivpn ;;
     7) tools-menu ;;
-    8) running ;;
+    8) running.sh ;;
     9) clearcache ;;
     10) reboot ;;
     11) bash /root/uninstall.sh ;;
+    12) setup_webpanel ;;
     x) exit ;;
     *)
         echo -e "${RED}❌ Invalid menu!${NC}"

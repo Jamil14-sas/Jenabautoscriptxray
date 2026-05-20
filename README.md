@@ -1,138 +1,148 @@
+# AutoscriptXRAY
 
-# Autoscript XRAY 
+AutoscriptXRAY is an interactive VPN installer for Debian/Ubuntu VPS servers. It installs and manages XRAY accounts, WireGuard, UDP ZIVPN, command-line menus, and an optional HTTPS web panel.
 
-AutoScript VPN all-in-one 
-Script modular dan interaktif untuk install protokol VPN lengkap dengan panel: **XRAY (VMess, VLess, Trojan, Shadowsocks), WireGuard**, dan berbagai tools DevOps + monitoring.
+## Features
 
----
-## Fitur Utama
+- XRAY VMess, VLESS, Trojan, and Shadowsocks over WebSocket/gRPC
+- WireGuard account management
+- UDP ZIVPN account management
+- HTTPS web panel at `/panel/`
+- Interactive terminal menu with user, service, and bandwidth status
+- Backup, domain, DNS, speedtest, and runtime tools
 
-- XRAY: Vmess, Vless, Trojan, Shadowsocks (WS + TLS)
-- WireGuard VPN
-- Installer WebSocket custom
-- Menu interaktif per protokol
-- Tools tambahan: Backup, Domain, Speedtest
-- Setup domain random/manual
-- Friendly UI dengan panel interaktif
+## Requirements
 
----
-## Screenshot
+- Fresh VPS with root access
+- Debian 12 recommended, Debian 11 supported
+- Ubuntu 22.04 supported, Ubuntu 20.04 limited support
+- KVM/VMWare virtualization recommended
+- A domain already pointed to the VPS public IPv4 address
+- Ports `80` and `443` open and unused before install
 
-Untuk membuka menu
-```bash
-sudo menu
-```
+OpenVZ is not supported.
 
-
----
 ## Quick Install
+
 ```bash
-# 1. Install dependensi dasar
-apt update -y && apt upgrade -y && apt install git curl screen sudo -y
+apt update -y && apt upgrade -y
+apt install -y git curl screen sudo
 
-# 2. Disable IPv6
-sysctl -w net.ipv6.conf.all.disable_ipv6=1
-sysctl -w net.ipv6.conf.default.disable_ipv6=1
-
-# 3. Clone repo dari GitHub
-git clone https://github.com/znandev/AutoscriptXRAY.git
+git clone https://github.com/Jamil14-sas/Jenabautoscriptxray.git
 cd AutoscriptXRAY
 
-# 4. Jalankan installer via screen
-chmod +x setup.sh
-chmod +x uninstall.sh
-screen -S setup ./setup.sh
-```
----
-## Catatan
-> ⚠️Jika client susah konek, silakan cek listening port tidak conflict dan nameserver pastikan tidak overwrite.
-```
-ss -tulpn | grep "127.0.0.1"
-sudo lsof -i :443,80
-```
-```
-tcp   LISTEN 0      4096              127.0.0.1:24456      0.0.0.0:*    users:(("xray",pid=1259,fd=13))                        
-tcp   LISTEN 0      4096              127.0.0.1:23456      0.0.0.0:*    users:(("xray",pid=1259,fd=8))                         
-tcp   LISTEN 0      4096              127.0.0.1:23457      0.0.0.0:*    users:(("xray",pid=1259,fd=9))                         
-tcp   LISTEN 0      4096              127.0.0.1:25432      0.0.0.0:*    users:(("xray",pid=1259,fd=10))                        
-tcp   LISTEN 0      4096              127.0.0.1:33456      0.0.0.0:*    users:(("xray",pid=1259,fd=12))                        
-tcp   LISTEN 0      4096              127.0.0.1:14016      0.0.0.0:*    users:(("xray",pid=1259,fd=11))                        
-tcp   LISTEN 0      4096              127.0.0.1:14017      0.0.0.0:*    users:(("xray",pid=1259,fd=3))                         
-tcp   LISTEN 0      4096              127.0.0.1:31234      0.0.0.0:*    users:(("xray",pid=1259,fd=15))                        
-tcp   LISTEN 0      4096              127.0.0.1:30300      0.0.0.0:*    users:(("xray",pid=1259,fd=6))                         
-tcp   LISTEN 0      4096              127.0.0.1:30301      0.0.0.0:*    users:(("xray",pid=1259,fd=7))                         
-tcp   LISTEN 0      4096              127.0.0.1:30310      0.0.0.0:*    users:(("xray",pid=1259,fd=14))                        
-tcp   LISTEN 0      20                127.0.0.1:25         0.0.0.0:*    users:(("exim4",pid=715,fd=4))
-```
-```
-COMMAND  PID     USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
-nginx   1075     root    5u  IPv4  18490      0t0  TCP *:http (LISTEN)
-nginx   1075     root    6u  IPv6  18491      0t0  TCP *:http (LISTEN)
-nginx   1075     root    7u  IPv4  18492      0t0  TCP *:https (LISTEN)
-nginx   1075     root    8u  IPv6  18493      0t0  TCP *:https (LISTEN)
-nginx   1076 www-data    5u  IPv4  18490      0t0  TCP *:http (LISTEN)
-nginx   1076 www-data    6u  IPv6  18491      0t0  TCP *:http (LISTEN)
-nginx   1076 www-data    7u  IPv4  18492      0t0  TCP *:https (LISTEN)
-nginx   1076 www-data    8u  IPv6  18493      0t0  TCP *:https (LISTEN)
-```
-```
-cat /etc/resolv.conf
+chmod +x setup.sh uninstall.sh
+screen -S autoscript ./setup.sh
 ```
 
----
-## Struktur Direktori
+The installer asks for your domain, installs the services, and adds the `menu` command.
+
+After installation, open the menu:
 
 ```bash
-autoscript_znand/
-├── install.sh            # Master installer (internal)
-├── setup.sh              # Entry point buat user (via screen)
-├── menu.sh               # Menu utama
-├── install/              # Sub-installer per protokol
-│   ├── ssh.sh
+menu
+```
+
+## Web Panel
+
+The web panel installer is available from the terminal menu:
+
+```bash
+menu
+```
+
+Choose `SETUP WEBPANEL`, or run it directly:
+
+```bash
+bash /etc/autoscriptvpn/webpanel/install-webpanel.sh
+```
+
+The installer prints the panel URL and temporary admin password. The default URL is:
+
+```text
+https://your-domain.example/panel/
+```
+
+Change the temporary password on first login.
+
+## Common Checks
+
+If clients cannot connect, check the listeners and ports:
+
+```bash
+ss -tulpn | grep -E ':80|:443|127.0.0.1'
+lsof -i :80,443
+systemctl status xray nginx --no-pager
+```
+
+Check the saved domain:
+
+```bash
+cat /etc/xray/domain
+```
+
+## Directory Layout
+
+```text
+AutoscriptXRAY/
+├── setup.sh
+├── menu.sh
+├── uninstall.sh
+├── install/
+│   ├── xray.sh
 │   ├── wg.sh
-│   ├── websocket.sh
-│   └── xray.sh
-├── ssh/
-│   ├── m-sshovpn
-│   ├── add-ssh.sh
-│   ├── del-ssh.sh
-│   ├── cek-login.sh
-│   ├── cek-aktif.sh
-│   └── restart-ssh.sh
-├── wg/
-│   ├── m-wg
-│   ├── wg-add.sh
-│   ├── wg-del.sh
-│   └── wg-show.sh
-├── websocket/
-│   ├── restart-ws.sh
-│   ├── service-install.sh
-│   └── stop-ws.sh
+│   └── zivpn.sh
 ├── xray/
 │   ├── m-vmess
 │   ├── m-vless
 │   ├── m-trojan
 │   ├── m-ssws
-│   ├── add-*.sh, del-*.sh, cek-*.sh, renew-*.sh (semua protokol)
+│   └── add-, del-, cek-, renew- scripts
+├── wg/
+│   ├── m-wg
+│   ├── wg-add.sh
+│   ├── wg-del.sh
+│   └── wg-show.sh
+├── udp/
+│   ├── m-zivpn
+│   ├── add-zivpn.sh
+│   ├── trial-zivpn.sh
+│   ├── del-zivpn.sh
+│   ├── renew-zivpn.sh
+│   └── monitor/rebuild/check scripts
 ├── tools/
 │   ├── tools-menu
 │   ├── backup.sh
 │   ├── domain.sh
+│   ├── dns.sh
+│   ├── running.sh
 │   └── speedtest.sh
+└── webpanel/
+    ├── app.py
+    ├── install-webpanel.sh
+    ├── autoscript-webpanel.service
+    └── static/
 ```
 
----
+## Compatibility
 
-## Kompatibilitas
+| OS | Status |
+| --- | --- |
+| Debian 12 | Recommended |
+| Debian 11 | Supported |
+| Debian 10 | Deprecated |
+| Ubuntu 22.04 | Supported |
+| Ubuntu 20.04 | Limited support |
+| OpenVZ | Not supported |
+| KVM/VMWare | Recommended |
 
-| OS           | Status    |
-|--------------|-----------|
-| Debian 12    | ⭐ Recommended |
-| Debian 11    | ✅ Supported |
-| Debian 10    | ❌ Deprecated (EOL)|
-| Ubuntu 20.04 | ⚠️Limited Support |
-| Ubuntu 22.04 | ✅ Supported |
-| OpenVZ       | ❌ Not supported |
-| KVM/VMWare   | ✅ Recommended |
+## Security Notes
 
----
+- Publish only source files, not `/etc/xray`, `/etc/autoscriptvpn`, certificates, database files, or generated backups.
+- Keep `.env`, `*.db`, `*.key`, `*.crt`, and backup archives out of git.
+- The web panel creates a random temporary password and secret during install.
+- Review scripts before running them on a production VPS.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).

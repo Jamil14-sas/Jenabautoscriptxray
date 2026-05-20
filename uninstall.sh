@@ -52,6 +52,7 @@ echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━�
 
 services=(
     xray
+    autoscript-webpanel
     sshws
     stunnel4
     dropbear
@@ -72,6 +73,7 @@ done
 info "Menghapus systemd service..."
 
 rm -f /etc/systemd/system/xray.service
+rm -f /etc/systemd/system/autoscript-webpanel.service
 rm -f /etc/systemd/system/sshws.service
 rm -f /etc/systemd/system/zivpn.service
 
@@ -79,6 +81,7 @@ rm -f /etc/systemd/system/acme*.service
 rm -f /etc/systemd/system/acme*.timer
 
 systemctl daemon-reload
+systemctl reload nginx >/dev/null 2>&1 || true
 
 # ================= REMOVE XRAY =================
 
@@ -100,12 +103,15 @@ rm -rf /etc/xray
 rm -rf /etc/v2ray
 rm -rf /etc/zivpn
 rm -rf /etc/autoscriptvpn
+rm -rf /opt/autoscript-webpanel
+rm -f /etc/nginx/conf.d/xray.conf
 
 rm -f /etc/xray/private.key
 rm -f /etc/xray/cert.crt
 
 rm -f /root/domain
 rm -f /root/scdomain
+rm -f /root/uninstall.sh
 rm -f /root/log-install.txt
 rm -f /etc/log-create-ssh.log
 
@@ -125,6 +131,7 @@ binaries=(
     backup.sh
     speedtest.sh
     domain.sh
+    dns.sh
     running.sh
 )
 
